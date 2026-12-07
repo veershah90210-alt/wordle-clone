@@ -1,1 +1,1 @@
-# wordle-clone
+building a wordle clone via python manually w/o vibe coding so i don't lose touch with programming lol
