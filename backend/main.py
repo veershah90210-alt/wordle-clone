@@ -12,7 +12,10 @@ app=FastAPI(title="Wordle Clone")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -108,7 +111,7 @@ def start_game():
     game_id=str(uuid.uuid4())
 
     games[game_id]={
-        "target": random.choice(WORDS),
+        "target": random.choice(tuple(WORDS)),
         "guesses": [],
         "status": "in_progress"
     }
@@ -124,9 +127,6 @@ async def submit_guess(game_id: str, request: GuessRequest):
     if game["status"] != "in_progress":
         raise HTTPException(status_code=400, detail="Game already finished")
     guess=request.guess.upper()
-
-    if guess not in WORDS:
-        raise HTTPException(status_code=400, detail="Not in the five-letter word list")
 
     if not await is_dictionary_word(guess):
         raise HTTPException(status_code=400, detail="Not found in the dictionary")
@@ -173,7 +173,7 @@ def restart_game(game_id: str):
     if game_id not in games:
         raise HTTPException(status_code=404, detail="Game not found")
     games[game_id]={
-        "target":random.choice(WORDS),
+        "target":random.choice(tuple(WORDS)),
         "guesses":[],
         "status":"in_progress"
     }
