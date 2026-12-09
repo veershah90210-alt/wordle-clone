@@ -141,12 +141,15 @@ async def submit_guess(game_id: str, request: GuessRequest):
         game["status"]="won"
     elif len(game["guesses"])>=MAX_ATTEMPTS:
         game["status"]="lost"
-    return {
+    result = {
         "guess" : guess,
         "states" : states,
         "attempts" : len(game["guesses"]),
         "status" : game["status"]
     }
+    if game["status"] == "lost":
+        result["target"] = target
+    return result
 @app.get("/game/{game_id}")
 def get_game(game_id: str):
     game=games.get(game_id)

@@ -16,6 +16,7 @@ function App() {
   const [currentWord, setCurrentWord] = useState("");
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
+  const [targetWord, setTargetWord] = useState("");
 
   useEffect(() => {
     startGame();
@@ -23,6 +24,8 @@ function App() {
 
   useEffect(() => {
     function handleKeyDown(event) {
+      if (status !== "in_progress") return;
+
       if (event.key === "Enter") {
         submitGuess();
       } else if (event.key === "Backspace") {
@@ -41,6 +44,7 @@ function App() {
   async function startGame() {
     setStatus("loading");
     setMessage("");
+    setTargetWord("");
 
     try {
       const response = await fetch(`${API_URL}/game/start`, {
@@ -93,11 +97,12 @@ function App() {
       ]);
       setCurrentWord("");
       setStatus(data.status);
+      setTargetWord(data.target || "");
 
       if (data.status === "won") {
-        setMessage("You won!");
+        setMessage("Brilliant! You found the word.");
       } else if (data.status === "lost") {
-        setMessage("Game over");
+        setMessage("Out of tries — the word was:");
       } else {
         setMessage("");
       }
@@ -107,6 +112,8 @@ function App() {
   }
 
   function pressKey(key) {
+    if (status !== "in_progress") return;
+
     if (key === "ENTER") {
       submitGuess();
     } else if (key === "BACKSPACE") {
@@ -116,6 +123,24 @@ function App() {
         word.length < WORD_LENGTH ? word + key : word
       );
     }
+  }
+
+  function getKeyboardState(key) {
+    let bestState = "";
+    const priority = { absent: 1, present: 2, correct: 3 };
+
+    guesses.forEach((guess) => {
+      guess.word.split("").forEach((letter, index) => {
+        if (
+          letter === key &&
+          (priority[guess.states[index]] || 0) > (priority[bestState] || 0)
+        ) {
+          bestState = guess.states[index];
+        }
+      });
+    });
+
+    return bestState;
   }
 
   function getTileClass(rowIndex, columnIndex) {
@@ -147,8 +172,14 @@ function App() {
   return (
     <main className="game">
       <h1>Wordle</h1>
+      <p className="subtitle">Guess the five-letter word in six tries.</p>
 
-      {message && <p className="message" role="alert">{message}</p>}
+      <div className="message" role="status" aria-live="polite">
+        {message}
+        {status === "lost" && targetWord && (
+          <strong className="answer-word"> {targetWord}</strong>
+        )}
+      </div>
 
       <section className="board" aria-label="Wordle board">
         {Array.from({ length: MAX_ATTEMPTS }, (_, rowIndex) => (
@@ -165,10 +196,8 @@ function App() {
         ))}
       </section>
 
-      {(status === "won" ||
-        status === "lost" ||
-        status === "error") && (
-        <button className="restart" onClick={startGame}>
+      {(status === "won" || status === "lost" || status === "error") && (
+        <button className="restart" onClick={startGame} type="button">
           Play Again
         </button>
       )}
@@ -178,10 +207,11 @@ function App() {
           <div className="keyboard-row" key={row.join("")}>
             {row.map((key) => (
               <button
-                className={`key ${key.length > 1 ? "wide-key" : ""}`}
+                className={`key ${key.length > 1 ? "wide-key" : ""} ${getKeyboardState(key)}`}
                 onClick={() => pressKey(key)}
                 key={key}
                 type="button"
+                disabled={status !== "in_progress"}
               >
                 {key === "BACKSPACE" ? "⌫" : key}
               </button>
